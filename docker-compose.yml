@@ -37,6 +37,7 @@ services:
       dockerfile: apps/api/Dockerfile
     environment:
       SAILPREP_DATABASE_URL: postgresql+psycopg://sailprep:sailprep@db:5432/sailprep
+      SAILPREP_DEMO_FORECAST: ${SAILPREP_DEMO_FORECAST:-false}
     command: sailprep-worker loop
     depends_on:
       api:
