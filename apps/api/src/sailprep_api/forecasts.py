@@ -6,7 +6,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 
-from sailprep.forecast import Fetcher, get_models
+from sailprep.forecast import MODELS, Fetcher, get_models
 from sailprep.models import HourlyForecast
 from sailprep.models import Venue as Place
 from sqlalchemy import select
@@ -73,7 +73,8 @@ def _stored(session: Session, venue_id: int, first: date, last: date) -> ModelFo
                     p.precipitation_mm,
                 )
             )
-    return ModelForecast(dict(out), runs[0].fetched_at)
+    ordered = {m: out[m] for m in MODELS if m in out}
+    return ModelForecast(ordered, runs[0].fetched_at)
 
 
 def store(

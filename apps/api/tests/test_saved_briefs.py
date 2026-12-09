@@ -47,6 +47,8 @@ def test_forecasts_are_stored_and_reused_while_fresh(
 ) -> None:
     client.get(BRIEF)
     client.get(BRIEF)
+    cached = client.get(BRIEF).json()
+    assert cached["source"]["models"] == ["GFS", "ECMWF", "ICON", "HRRR"]
     forecast_calls = [u for u in fake_fetch.calls if "geocoding" not in u]
     assert len(forecast_calls) == 1
     assert db.scalar(select(func.count()).select_from(Venue)) == 1

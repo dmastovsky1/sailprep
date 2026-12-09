@@ -22,6 +22,7 @@ services:
       dockerfile: apps/api/Dockerfile
     environment:
       SAILPREP_DATABASE_URL: postgresql+psycopg://sailprep:sailprep@db:5432/sailprep
+      SAILPREP_DEMO_FORECAST: ${SAILPREP_DEMO_FORECAST:-false}
     command: sh -c "python -m sailprep_api.migrate && uvicorn sailprep_api.main:app --host 0.0.0.0 --port 8000"
     ports:
       - "8000:8000"
@@ -36,6 +37,7 @@ services:
       dockerfile: apps/api/Dockerfile
     environment:
       SAILPREP_DATABASE_URL: postgresql+psycopg://sailprep:sailprep@db:5432/sailprep
+      SAILPREP_DEMO_FORECAST: ${SAILPREP_DEMO_FORECAST:-false}
     command: sailprep-worker loop
     depends_on:
       api:

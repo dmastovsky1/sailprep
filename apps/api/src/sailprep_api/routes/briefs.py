@@ -13,6 +13,7 @@ from sailprep.forecast import MODEL_NAMES, Fetcher, geocode
 from sailprep.models import Boat, RaceDay, Venue
 from sqlalchemy.orm import Session
 
+from ..config import get_settings
 from ..db import get_session
 from ..deps import get_fetcher
 from ..forecasts import forecast_for, venue_row
@@ -135,7 +136,7 @@ def build_brief(
             for key, model_hours in forecast.runs.items()
         ],
         source=SourceOut(
-            provider="Open-Meteo",
+            provider="Demo data (recorded)" if get_settings().demo_forecast else "Open-Meteo",
             models=[MODEL_NAMES[k] for k in forecast.runs],
             fetched_at=forecast.fetched_at,
         ),

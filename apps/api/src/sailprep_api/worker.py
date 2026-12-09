@@ -15,6 +15,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
 from .db import get_engine
+from .deps import get_fetcher
 from .forecasts import forecast_for
 from .tables import SavedBrief, Venue
 
@@ -45,7 +46,7 @@ def refresh(session: Session, fetch: Fetcher = http_get_json, today: date | None
 
 def run_jobs() -> None:
     with sessionmaker(bind=get_engine())() as session:
-        log.info("Refreshed forecasts for %d venues", refresh(session))
+        log.info("Refreshed forecasts for %d venues", refresh(session, get_fetcher()))
 
 
 def main(argv: list[str] | None = None) -> None:
