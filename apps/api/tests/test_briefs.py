@@ -27,7 +27,17 @@ def test_brief_geocodes_the_venue_and_summarises_the_window(
     assert len(body["hours"]) == 24
     assert sum(h["in_race_window"] for h in body["hours"]) == 6
     assert body["source"]["provider"] == "Open-Meteo"
+    assert body["source"]["models"] == ["GFS", "ECMWF", "ICON", "HRRR"]
     assert len(fake_fetch.calls) == 2
+
+
+def test_brief_shows_each_model_and_their_spread(client: TestClient) -> None:
+    body = client.get(BRIEF).json()
+    assert [m["key"] for m in body["models"]] == ["gfs", "ecmwf", "icon", "hrrr"]
+    noon = body["hours"][12]
+    assert noon["models"] == 3
+    assert noon["wind_max_kt"] - noon["wind_min_kt"] == 2
+    assert noon["wind_min_kt"] < noon["wind_speed_kt"] < noon["wind_max_kt"]
 
 
 def test_coordinates_skip_the_venue_lookup(client: TestClient, fake_fetch: FakeFetch) -> None:

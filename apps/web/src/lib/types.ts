@@ -43,6 +43,23 @@ export interface Hour {
   direction_label: string;
   temperature_c: number;
   precipitation_mm: number;
+  /** Range across the weather models this hour; a wide range means low confidence. */
+  models: number;
+  wind_min_kt: number;
+  wind_max_kt: number;
+}
+
+export interface ModelHour {
+  time: string;
+  wind_speed_kt: number;
+  wind_gust_kt: number;
+  wind_direction_deg: number;
+}
+
+export interface ModelRun {
+  key: string;
+  name: string;
+  hours: ModelHour[];
 }
 
 export interface Brief {
@@ -55,7 +72,10 @@ export interface Brief {
   conditions: Conditions;
   heads_ups: string[];
   hours: Hour[];
-  source: { provider: string; fetched_at: string };
+  models: ModelRun[];
+  source: { provider: string; models: string[]; fetched_at: string };
+  /** Set when the brief was saved and has a short link. */
+  id: string | null;
 }
 
 export interface BriefQuery {

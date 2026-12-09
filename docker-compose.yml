@@ -22,11 +22,24 @@ services:
       dockerfile: apps/api/Dockerfile
     environment:
       SAILPREP_DATABASE_URL: postgresql+psycopg://sailprep:sailprep@db:5432/sailprep
+    command: sh -c "python -m sailprep_api.migrate && uvicorn sailprep_api.main:app --host 0.0.0.0 --port 8000"
     ports:
       - "8000:8000"
     depends_on:
       db:
         condition: service_healthy
+
+  # Pulls fresh forecasts for upcoming races every 3 hours.
+  worker:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    environment:
+      SAILPREP_DATABASE_URL: postgresql+psycopg://sailprep:sailprep@db:5432/sailprep
+    command: sailprep-worker loop
+    depends_on:
+      api:
+        condition: service_started
 
   web:
     build:
