@@ -6,31 +6,41 @@ from typing import Annotated
 from urllib.error import URLError
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sailprep.analysis import compass, summarize
+from sailprep.analysis import angle_diff, compass, summarize
+from sailprep.bias import apply, fit, model_skill
 from sailprep.blend import consensus, spread
 from sailprep.boats import get_boat
 from sailprep.forecast import MODEL_NAMES, Fetcher, geocode
-from sailprep.models import Boat, RaceDay, Venue
+from sailprep.marine import sea_heads_ups
+from sailprep.models import Boat, HourlyForecast, RaceDay, Venue
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from ..config import get_settings
 from ..db import get_session
 from ..deps import get_fetcher
 from ..forecasts import forecast_for, venue_row
+from ..learning import pairs_for
+from ..sailors import OptionalSailor
 from ..schemas import (
     BriefOut,
     BriefRequest,
     ConditionsOut,
+    CorrectionOut,
     HourOut,
     ModelHourOut,
     ModelOut,
     SavedBriefOut,
+    SeaHourOut,
     SourceOut,
+    TideOut,
     VenueOut,
 )
+from ..sea import sea_for
 from ..tables import SavedBrief
 from ..tables import Venue as VenueRow
 from .boats import boat_out
+from .notes import notes_for
 
 router = APIRouter(prefix="/api/v1", tags=["briefs"])
 
@@ -58,6 +68,27 @@ def find_place(name: str, lat: float | None, lon: float | None, fetch: Fetcher) 
         raise HTTPException(502, "Place search is unavailable right now") from e
 
 
+def describe_correction(
+    hours: list[HourlyForecast],
+    raw: dict[datetime, HourlyForecast],
+    race: RaceDay,
+    observations: int,
+) -> CorrectionOut | None:
+    """The average change the venue correction made inside the race window, if any."""
+    window = [h for h in hours if race.start <= h.time <= race.end]
+    if not window:
+        return None
+    speed = sum(h.wind_speed_kt - raw[h.time].wind_speed_kt for h in window) / len(window)
+    turn = sum(
+        angle_diff(raw[h.time].wind_direction_deg, h.wind_direction_deg) for h in window
+    ) / len(window)
+    if abs(speed) < 0.1 and abs(turn) < 1:
+        return None
+    return CorrectionOut(
+        observations=observations, speed_kt=round(speed, 1), direction_deg=round(turn)
+    )
+
+
 def build_brief(
     session: Session,
     fetch: Fetcher,
@@ -66,13 +97,25 @@ def build_brief(
     day: date,
     start: time,
     end: time,
+    sailor_id: int | None = None,
 ) -> BriefOut:
     try:
         forecast = forecast_for(session, place, day, day, fetch)
     except (URLError, TimeoutError) as e:
         raise HTTPException(502, "The forecast provider is unavailable right now") from e
 
-    hours = consensus(forecast.runs)
+    pairs = []
+    if forecast.venue_id is not None:
+        try:
+            pairs = pairs_for(session, forecast.venue_id, sailor_id)
+        except SQLAlchemyError:
+            session.rollback()
+    table = fit(pairs)
+    skill = model_skill(pairs)
+    weights = {m: s.weight for m, s in skill.items()}
+    runs = apply(forecast.runs, table)
+    raw = {h.time: h for h in consensus(forecast.runs, weights)}
+    hours = consensus(runs, weights)
     race = RaceDay(
         place, boat, datetime.combine(day, start), datetime.combine(day, end), hours=hours
     )
@@ -80,7 +123,18 @@ def build_brief(
         c = summarize(race)
     except ValueError as e:
         raise HTTPException(404, "No forecast is available for that date yet") from e
-    spreads = {s.time: s for s in spread(forecast.runs)}
+    spreads = {s.time: s for s in spread(runs)}
+    sea = sea_for(session, forecast.venue_id, place, day, fetch)
+    sea_window = [s for s in sea.states if race.start <= s.time <= race.end]
+    heads_ups = c.notes + sea_heads_ups(boat.type, sea_window, sea.tides, race.start, race.end)
+    notes = []
+    if forecast.venue_id is not None:
+        try:
+            notes = notes_for(session, forecast.venue_id, sailor_id)
+        except SQLAlchemyError:
+            session.rollback()
+    observed = len({(p.time, p.observed_speed_kt, p.observed_direction_deg) for p in pairs})
+    correction = describe_correction(hours, raw, race, observed) if table else None
 
     return BriefOut(
         venue=VenueOut(**place.__dict__),
@@ -102,7 +156,7 @@ def build_brief(
             temp_max_c=c.temp_max_c,
             precipitation_mm=c.precipitation_mm,
         ),
-        heads_ups=c.notes,
+        heads_ups=heads_ups,
         hours=[
             HourOut(
                 time=h.time,
@@ -116,6 +170,8 @@ def build_brief(
                 models=spreads[h.time].models,
                 wind_min_kt=spreads[h.time].wind_min_kt,
                 wind_max_kt=spreads[h.time].wind_max_kt,
+                raw_wind_speed_kt=raw[h.time].wind_speed_kt,
+                raw_wind_direction_deg=raw[h.time].wind_direction_deg,
             )
             for h in hours
         ],
@@ -132,9 +188,16 @@ def build_brief(
                     )
                     for h in model_hours
                 ],
+                error_kt=skill[key].error_kt if key in skill else None,
+                weight=weights.get(key, 1.0),
             )
-            for key, model_hours in forecast.runs.items()
+            for key, model_hours in runs.items()
         ],
+        correction=correction,
+        sea=[SeaHourOut(**s.__dict__) for s in sea.states],
+        tides=[TideOut(**t.__dict__) for t in sea.tides],
+        tide_station=sea.tide_station,
+        notes=notes,
         source=SourceOut(
             provider="Demo data (recorded)" if get_settings().demo_forecast else "Open-Meteo",
             models=[MODEL_NAMES[k] for k in forecast.runs],
@@ -147,6 +210,7 @@ def build_brief(
 def get_brief(
     fetch: Fetch,
     session: DB,
+    sailor: OptionalSailor,
     venue: Annotated[str, Query(min_length=2, max_length=100, description="Venue name")],
     boat: Annotated[str, Query(description="Boat class key, see /api/v1/boat-classes")],
     day: Annotated[date, Query(alias="date", description="Race day, YYYY-MM-DD")],
@@ -161,7 +225,8 @@ def get_brief(
     """
     boat_class = check_plan(boat, start, end)
     place = find_place(venue, lat, lon, fetch)
-    return build_brief(session, fetch, place, boat_class, day, start, end)
+    sailor_id = sailor.id if sailor else None
+    return build_brief(session, fetch, place, boat_class, day, start, end, sailor_id)
 
 
 @router.post("/briefs", status_code=status.HTTP_201_CREATED, responses={404: {}, 422: {}})
@@ -183,7 +248,7 @@ def save_brief(plan: BriefRequest, fetch: Fetch, session: DB) -> SavedBriefOut:
 
 
 @router.get("/briefs/{brief_id}", responses={404: {}, 502: {}})
-def get_saved_brief(brief_id: str, fetch: Fetch, session: DB) -> BriefOut:
+def get_saved_brief(brief_id: str, fetch: Fetch, session: DB, sailor: OptionalSailor) -> BriefOut:
     """A saved brief, rebuilt from the latest forecast each time it is opened."""
     saved = session.get(SavedBrief, brief_id)
     if saved is None:
@@ -198,6 +263,7 @@ def get_saved_brief(brief_id: str, fetch: Fetch, session: DB) -> BriefOut:
         saved.race_date,
         saved.start_time,
         saved.end_time,
+        sailor.id if sailor else None,
     )
     brief.id = saved.id
     return brief

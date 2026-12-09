@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<stations created="2026-07-18T12:00:00UTC" count="3">
+  <station id="nwpr1" lat="41.505" lon="-71.326" name="8452660 - Newport, RI" owner="NOS" pgm="NOS/CO-OPS" type="fixed" met="y" currents="n" waterquality="n" dart="n"/>
+  <station id="44097" lat="40.967" lon="-71.126" name="Block Island, RI" owner="SIO" pgm="IOOS Partners" type="buoy" met="n" currents="n" waterquality="n" dart="n"/>
+  <station id="buzm3" lat="41.397" lon="-71.033" name="Buzzards Bay, MA" owner="NDBC" pgm="NDBC Meteorological/Ocean" type="fixed" met="y" currents="n" waterquality="n" dart="n"/>
+</stations>

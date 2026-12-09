@@ -1,8 +1,19 @@
-import { agreement, clockLabel, hourLabel, longDate, planOf, round } from "@/lib/format";
+import {
+  agreement,
+  blendLabel,
+  clockLabel,
+  correctionLabel,
+  hourLabel,
+  longDate,
+  planOf,
+  round,
+  timeLabel,
+} from "@/lib/format";
 import type { Brief } from "@/lib/types";
 
 import { pdfFilename } from "@/lib/pdf/filename";
 
+import { NotesPanel } from "./NotesPanel";
 import { ShareBar } from "./ShareBar";
 import { VenueMap } from "./VenueMap";
 import { WindArrow } from "./WindArrow";
@@ -33,6 +44,9 @@ export function BriefView({ brief }: { brief: Brief }) {
   const c = brief.conditions;
   const windowHours = brief.hours.filter((h) => h.in_race_window);
   const confidence = agreement(brief.hours);
+  const blend = blendLabel(brief.models);
+  const sea = new Map(brief.sea.map((s) => [s.time, s]));
+  const hasWaves = windowHours.some((h) => sea.get(h.time)?.wave_height_m != null);
   const issued = new Date(brief.source.fetched_at).toLocaleString("en-GB", {
     dateStyle: "medium",
     timeStyle: "short",
@@ -86,6 +100,15 @@ export function BriefView({ brief }: { brief: Brief }) {
         />
       </div>
 
+      {brief.correction && (
+        <p className="mt-4 rounded-xl border border-sea-100 bg-sea-50 p-3 text-sm dark:border-sea-900 dark:bg-sea-900/40">
+          <span className="font-medium">Venue correction applied:</span>{" "}
+          {correctionLabel(brief.correction.speed_kt, brief.correction.direction_deg)} than the raw
+          models in your window, learned from {brief.correction.observations} logged and buoy
+          observations here. The table shows the raw forecast beside it.
+        </p>
+      )}
+
       <Section title="Heads-ups">
         {brief.heads_ups.length ? (
           <ul className="space-y-2">
@@ -119,6 +142,7 @@ export function BriefView({ brief }: { brief: Brief }) {
         <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
           <span className="font-medium text-slate-900 dark:text-slate-100">{confidence.label}</span>{" "}
           in your window ({confidence.detail}). Consensus of {brief.source.models.join(", ")}.
+          {blend && ` ${blend}`}
         </p>
       </Section>
 
@@ -132,6 +156,7 @@ export function BriefView({ brief }: { brief: Brief }) {
                 <th className="px-3 py-2 font-medium">Models</th>
                 <th className="px-3 py-2 font-medium">Gusts</th>
                 <th className="px-3 py-2 font-medium">Direction</th>
+                {hasWaves && <th className="px-3 py-2 font-medium">Waves</th>}
                 <th className="px-3 py-2 font-medium">Air</th>
                 <th className="px-3 py-2 font-medium">Rain</th>
               </tr>
@@ -140,7 +165,14 @@ export function BriefView({ brief }: { brief: Brief }) {
               {windowHours.map((h) => (
                 <tr key={h.time}>
                   <td className="px-3 py-2 font-medium">{hourLabel(h.time)}</td>
-                  <td className="px-3 py-2">{round(h.wind_speed_kt)} kt</td>
+                  <td className="px-3 py-2">
+                    {round(h.wind_speed_kt)} kt
+                    {round(h.raw_wind_speed_kt) !== round(h.wind_speed_kt) && (
+                      <span className="ml-1 text-xs text-slate-500 dark:text-slate-400">
+                        (raw {round(h.raw_wind_speed_kt)})
+                      </span>
+                    )}
+                  </td>
                   <td className="px-3 py-2 text-slate-500 dark:text-slate-400">
                     {round(h.wind_min_kt)}–{round(h.wind_max_kt)} kt
                   </td>
@@ -151,6 +183,13 @@ export function BriefView({ brief }: { brief: Brief }) {
                       {h.direction_label} {round(h.wind_direction_deg)}°
                     </span>
                   </td>
+                  {hasWaves && (
+                    <td className="px-3 py-2">
+                      {sea.get(h.time)?.wave_height_m != null
+                        ? `${sea.get(h.time)!.wave_height_m!.toFixed(1)} m`
+                        : "–"}
+                    </td>
+                  )}
                   <td className="px-3 py-2">{round(h.temperature_c)}°C</td>
                   <td className="px-3 py-2">
                     {h.precipitation_mm ? `${h.precipitation_mm.toFixed(1)} mm` : "–"}
@@ -160,6 +199,35 @@ export function BriefView({ brief }: { brief: Brief }) {
             </tbody>
           </table>
         </div>
+      </Section>
+
+      {brief.tides.length > 0 && (
+        <Section title="Tides">
+          <div className="flex flex-wrap gap-2">
+            {brief.tides.map((t) => (
+              <div
+                key={t.time}
+                className={`rounded-xl border px-3 py-2 text-sm ${
+                  t.high
+                    ? "border-sea-100 bg-sea-50 dark:border-sea-900 dark:bg-sea-900/40"
+                    : "border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
+                }`}
+              >
+                <span className="font-medium">{t.high ? "High" : "Low"}</span> {timeLabel(t.time)}
+                <span className="ml-1 text-slate-500 dark:text-slate-400">
+                  {t.height_m.toFixed(1)} m
+                </span>
+              </div>
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+            NOAA tide predictions, station {brief.tide_station}. Heights above mean lower low water.
+          </p>
+        </Section>
+      )}
+
+      <Section title="Local knowledge">
+        <NotesPanel venue={brief.venue} notes={brief.notes} />
       </Section>
 
       <Section title="Venue">

@@ -1,15 +1,20 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  agreement,
+  blendLabel,
   briefSearch,
   clockLabel,
+  correctionLabel,
+  dayHourLabel,
+  durationLabel,
   hourLabel,
   longDate,
   parseBriefQuery,
   planOf,
-  agreement,
+  timeLabel,
 } from "./format";
-import type { Brief, Hour } from "./types";
+import type { Brief, Hour, ModelRun } from "./types";
 
 describe("briefSearch / parseBriefQuery", () => {
   it("round-trips a brief query, dropping empty coordinates", () => {
@@ -102,5 +107,38 @@ describe("agreement", () => {
   it("ignores hours outside the window and single-model data", () => {
     expect(agreement([hour(10, 11), hour(0, 30, 3, false)]).label).toBe("Models agree");
     expect(agreement([hour(10, 10, 1)]).label).toBe("One model");
+  });
+});
+
+describe("correctionLabel", () => {
+  it("describes speed and direction changes, ignoring tiny ones", () => {
+    expect(correctionLabel(2.14, 4)).toBe("2.1 kt more wind and 4° right");
+    expect(correctionLabel(-1, -1)).toBe("1.0 kt less wind");
+    expect(correctionLabel(0.2, -6)).toBe("6° left");
+    expect(correctionLabel(0.1, 1)).toBe("a small adjustment");
+  });
+});
+
+describe("timeLabel / blendLabel", () => {
+  it("shows minutes only when needed", () => {
+    expect(timeLabel("2026-07-18T13:42:00")).toBe("1:42 pm");
+    expect(timeLabel("2026-07-18T00:00:00")).toBe("12 am");
+  });
+
+  it("names the best model once at least two are rated", () => {
+    const m = (name: string, error_kt: number | null, weight: number) =>
+      ({ name, error_kt, weight }) as ModelRun;
+    expect(blendLabel([m("GFS", 1.2, 0.8), m("ICON", null, 1)])).toBeNull();
+    expect(blendLabel([m("GFS", 1.2, 0.6), m("ECMWF", 0.4, 1.4)])).toBe(
+      "Blend weighted toward ECMWF, the most accurate model here (average error: ECMWF ±0.4 kt, GFS ±1.2 kt).",
+    );
+  });
+});
+
+describe("passage labels", () => {
+  it("names the day and hour, and durations in days and hours", () => {
+    expect(dayHourLabel("2026-06-19T13:00:00")).toBe("Fri 1 pm");
+    expect(durationLabel("2026-06-19T13:00:00", "2026-06-23T07:22:00")).toBe("3 days 18 h");
+    expect(durationLabel("2026-06-19T13:00:00", "2026-06-20T07:00:00")).toBe("18 h");
   });
 });

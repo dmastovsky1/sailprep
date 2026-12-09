@@ -3,7 +3,7 @@ from fastapi.testclient import TestClient
 
 def test_boat_classes_cover_every_type_in_order(client: TestClient) -> None:
     boats = client.get("/api/v1/boat-classes").json()
-    assert len(boats) == 12
+    assert len(boats) == 14
     types = [b["type"] for b in boats]
     assert types == sorted(types, key=["dinghy", "foiler", "keelboat"].index)
     waszp = next(b for b in boats if b["key"] == "waszp")

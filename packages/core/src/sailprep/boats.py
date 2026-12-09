@@ -27,6 +27,9 @@ BOATS: dict[str, Boat] = {
         Boat("etchells", "Etchells", BoatType.KEELBOAT, 3, 28, 3, heavy_air_kt=20),
         Boat("melges24", "Melges 24", BoatType.KEELBOAT, 3, 25, 5, heavy_air_kt=18),
         Boat("star", "Star", BoatType.KEELBOAT, 3, 30, 2, heavy_air_kt=20),
+        # Offshore: wind ranges are where a well-crewed boat keeps racing, not survival limits.
+        Boat("j105", "J/105", BoatType.KEELBOAT, 3, 35, 6, heavy_air_kt=22),
+        Boat("cr40", "Cruiser-racer, 35 to 45 ft", BoatType.KEELBOAT, 3, 40, 8, heavy_air_kt=25),
     ]
 }
 

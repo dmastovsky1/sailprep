@@ -1,4 +1,4 @@
-import type { Brief, BriefQuery, Hour } from "./types";
+import type { Brief, BriefQuery, Hour, ModelRun } from "./types";
 
 const BRIEF_KEYS = ["venue", "boat", "date", "start", "end", "lat", "lon"] as const;
 
@@ -104,4 +104,49 @@ export function agreement(hours: Hour[]): { label: string; detail: string } {
   if (widest <= 3) return { label: "Models agree", detail };
   if (widest <= 6) return { label: "Some disagreement", detail };
   return { label: "Models disagree", detail };
+}
+
+/** "+2.1 kt and 4° right" / "1 kt lighter" style summary of a venue correction. */
+export function correctionLabel(speedKt: number, directionDeg: number): string {
+  const parts = [];
+  if (Math.abs(speedKt) >= 0.5) {
+    parts.push(`${Math.abs(speedKt).toFixed(1)} kt ${speedKt > 0 ? "more" : "less"} wind`);
+  }
+  if (Math.abs(directionDeg) >= 3) {
+    parts.push(`${Math.abs(Math.round(directionDeg))}° ${directionDeg > 0 ? "right" : "left"}`);
+  }
+  return parts.length ? parts.join(" and ") : "a small adjustment";
+}
+
+/** "1:42 pm" from a local ISO time; minutes only when not on the hour. */
+export function timeLabel(iso: string): string {
+  const h = Number(iso.slice(11, 13));
+  const m = iso.slice(14, 16);
+  return `${h % 12 || 12}${m === "00" ? "" : `:${m}`} ${h < 12 ? "am" : "pm"}`;
+}
+
+/** Which models the blend leans on, once accuracy at this venue is known; null before that. */
+export function blendLabel(models: ModelRun[]): string | null {
+  const rated = models.filter((m) => m.error_kt !== null).sort((a, b) => b.weight - a.weight);
+  if (rated.length < 2) return null;
+  const list = rated.map((m) => `${m.name} ±${m.error_kt!.toFixed(1)} kt`).join(", ");
+  return `Blend weighted toward ${rated[0].name}, the most accurate model here (average error: ${list}).`;
+}
+
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+/** "Fri 1 pm" from a local ISO time, for multi-day passages. */
+export function dayHourLabel(iso: string): string {
+  const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
+  const day = DAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+  return `${day} ${hourLabel(iso)}`;
+}
+
+/** "3 days 4 h" / "18 h" between two local ISO times. */
+export function durationLabel(from: string, to: string): string {
+  const hours = Math.round(
+    (Date.parse(`${to.slice(0, 19)}Z`) - Date.parse(`${from.slice(0, 19)}Z`)) / 3.6e6,
+  );
+  const days = Math.floor(hours / 24);
+  return days ? `${days} day${days > 1 ? "s" : ""} ${hours % 24} h` : `${hours} h`;
 }
