@@ -1,9 +1,7 @@
 import type { NextConfig } from "next";
 
-// The browser calls /api/v1/* on the web app's own origin; Next forwards it to the API.
-// This keeps the API URL out of client code and avoids CORS in the browser.
-const apiUrl = process.env.SAILPREP_API_URL ?? "http://localhost:8000";
-
+// The browser calls /api/v1/* on the web app's own origin and src/app/api/v1/[...path]
+// forwards it to SAILPREP_API_URL at runtime, which keeps CORS out of the browser.
 const nextConfig: NextConfig = {
   output: "standalone",
   // react-pdf renders on the server; keep it out of the bundler.
@@ -15,9 +13,6 @@ const nextConfig: NextConfig = {
       "./node_modules/pdfkit/js/standard-fonts/**",
       "./node_modules/pdfkit/js/data/**",
     ],
-  },
-  async rewrites() {
-    return [{ source: "/api/v1/:path*", destination: `${apiUrl}/api/v1/:path*` }];
   },
 };
 
