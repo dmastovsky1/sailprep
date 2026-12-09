@@ -1,4 +1,12 @@
-import { agreement, clockLabel, hourLabel, longDate, planOf, round } from "@/lib/format";
+import {
+  agreement,
+  clockLabel,
+  correctionLabel,
+  hourLabel,
+  longDate,
+  planOf,
+  round,
+} from "@/lib/format";
 import type { Brief } from "@/lib/types";
 
 import { pdfFilename } from "@/lib/pdf/filename";
@@ -86,6 +94,15 @@ export function BriefView({ brief }: { brief: Brief }) {
         />
       </div>
 
+      {brief.correction && (
+        <p className="mt-4 rounded-xl border border-sea-100 bg-sea-50 p-3 text-sm dark:border-sea-900 dark:bg-sea-900/40">
+          <span className="font-medium">Venue correction applied:</span>{" "}
+          {correctionLabel(brief.correction.speed_kt, brief.correction.direction_deg)} than the raw
+          models in your window, learned from {brief.correction.observations} logged and buoy
+          observations here. The table shows the raw forecast beside it.
+        </p>
+      )}
+
       <Section title="Heads-ups">
         {brief.heads_ups.length ? (
           <ul className="space-y-2">
@@ -140,7 +157,14 @@ export function BriefView({ brief }: { brief: Brief }) {
               {windowHours.map((h) => (
                 <tr key={h.time}>
                   <td className="px-3 py-2 font-medium">{hourLabel(h.time)}</td>
-                  <td className="px-3 py-2">{round(h.wind_speed_kt)} kt</td>
+                  <td className="px-3 py-2">
+                    {round(h.wind_speed_kt)} kt
+                    {round(h.raw_wind_speed_kt) !== round(h.wind_speed_kt) && (
+                      <span className="ml-1 text-xs text-slate-500 dark:text-slate-400">
+                        (raw {round(h.raw_wind_speed_kt)})
+                      </span>
+                    )}
+                  </td>
                   <td className="px-3 py-2 text-slate-500 dark:text-slate-400">
                     {round(h.wind_min_kt)}–{round(h.wind_max_kt)} kt
                   </td>

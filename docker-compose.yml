@@ -30,7 +30,7 @@ services:
       db:
         condition: service_healthy
 
-  # Pulls fresh forecasts for upcoming races every 3 hours.
+  # Hourly: fresh forecasts for upcoming races and readings from nearby NOAA stations.
   worker:
     build:
       context: .

@@ -1,6 +1,6 @@
 import { Document, Line, Page, Path, Rect, StyleSheet, Svg, Text, View } from "@react-pdf/renderer";
 
-import { agreement, clockLabel, hourLabel, longDate, round } from "@/lib/format";
+import { agreement, clockLabel, correctionLabel, hourLabel, longDate, round } from "@/lib/format";
 import type { Brief, Hour } from "@/lib/types";
 
 // Built-in Helvetica keeps the file small and needs no font downloads.
@@ -168,6 +168,12 @@ export function BriefDocument({ brief }: { brief: Brief }) {
             </Text>
           </View>
         </View>
+
+        {brief.correction && (
+          <Text style={{ color: MUTED, marginTop: 6 }}>
+            {`Venue correction applied: ${correctionLabel(brief.correction.speed_kt, brief.correction.direction_deg)} than the raw models, learned from ${brief.correction.observations} observations here.`}
+          </Text>
+        )}
 
         <Text style={s.h2}>Heads-ups</Text>
         {brief.heads_ups.length ? (

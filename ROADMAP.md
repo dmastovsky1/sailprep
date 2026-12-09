@@ -29,12 +29,12 @@ Each phase ships as a series of small pull requests with green CI. A phase is do
 **Gate:** a live URL anyone can use.
 
 ## Phase 3: Logging and learning
-- [ ] Optional sign-in; saved boats and venues
-- [ ] End-of-day observation log
-- [ ] Hourly buoy and weather station records
-- [ ] Per-venue bias correction, shown beside the raw forecast
+- [x] Saved boat and venues without sign-in (a random key on the device); real accounts later
+- [x] End-of-day observation log, private by default with a share switch
+- [x] Hourly NOAA buoy and coastal station records
+- [x] Per-venue bias correction, shown beside the raw forecast
 
-**Gate:** corrections reduce forecast error at a test venue.
+**Gate:** corrections reduce forecast error at a test venue. Met in simulation (`test_corrections_reduce_error_at_a_venue_with_a_sea_breeze`); a real venue needs a season of logs.
 
 ## Phase 4: Richer forecasts and local knowledge
 - [ ] Tides and currents, waves
