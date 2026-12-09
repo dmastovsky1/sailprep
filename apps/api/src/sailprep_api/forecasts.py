@@ -6,7 +6,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 
-from sailprep.forecast import MODELS, Fetcher, get_models
+from sailprep.forecast import MODELS, Fetcher, build_models_url, parse_models
 from sailprep.models import HourlyForecast
 from sailprep.models import Venue as Place
 from sqlalchemy import select
@@ -24,6 +24,8 @@ FRESH_FOR = timedelta(hours=3)
 class ModelForecast:
     runs: dict[str, list[HourlyForecast]]
     fetched_at: datetime
+    # The stored venue, or None when the database is unavailable.
+    venue_id: int | None = None
 
 
 def venue_row(session: Session, place: Place) -> Venue:
@@ -74,7 +76,7 @@ def _stored(session: Session, venue_id: int, first: date, last: date) -> ModelFo
                 )
             )
     ordered = {m: out[m] for m in MODELS if m in out}
-    return ModelForecast(ordered, runs[0].fetched_at)
+    return ModelForecast(ordered, runs[0].fetched_at, venue_id)
 
 
 def store(
@@ -119,18 +121,24 @@ def forecast_for(
     fetched live and the brief still works.
     """
     try:
-        venue_id = venue_row(session, place).id
-        if not refresh and (hit := _stored(session, venue_id, first, last)):
+        venue = venue_row(session, place)
+        venue_id: int | None = venue.id
+        if not refresh and (hit := _stored(session, venue.id, first, last)):
             return hit
     except SQLAlchemyError:
         session.rollback()
         venue_id = None
 
-    fresh = ModelForecast(get_models(place, first, last, fetch), datetime.now(UTC))
+    payload = fetch(build_models_url(place, first, last))
+    fresh = ModelForecast(parse_models(payload), datetime.now(UTC), venue_id)
     if venue_id is not None and fresh.runs:
         try:
+            # Venues given as coordinates start with timezone "auto"; learn the real one.
+            if venue.timezone == "auto" and payload.get("timezone"):
+                venue.timezone = payload["timezone"]
             store(session, venue_id, first, last, fresh)
             session.commit()
         except SQLAlchemyError:
             session.rollback()
+            fresh.venue_id = None
     return fresh

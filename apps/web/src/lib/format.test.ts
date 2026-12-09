@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  agreement,
   briefSearch,
   clockLabel,
+  correctionLabel,
   hourLabel,
   longDate,
   parseBriefQuery,
   planOf,
-  agreement,
 } from "./format";
 import type { Brief, Hour } from "./types";
 
@@ -102,5 +103,14 @@ describe("agreement", () => {
   it("ignores hours outside the window and single-model data", () => {
     expect(agreement([hour(10, 11), hour(0, 30, 3, false)]).label).toBe("Models agree");
     expect(agreement([hour(10, 10, 1)]).label).toBe("One model");
+  });
+});
+
+describe("correctionLabel", () => {
+  it("describes speed and direction changes, ignoring tiny ones", () => {
+    expect(correctionLabel(2.14, 4)).toBe("2.1 kt more wind and 4° right");
+    expect(correctionLabel(-1, -1)).toBe("1.0 kt less wind");
+    expect(correctionLabel(0.2, -6)).toBe("6° left");
+    expect(correctionLabel(0.1, 1)).toBe("a small adjustment");
   });
 });

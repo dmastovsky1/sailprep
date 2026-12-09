@@ -47,6 +47,16 @@ export interface Hour {
   models: number;
   wind_min_kt: number;
   wind_max_kt: number;
+  /** Before the venue correction; equal to the values above when none applies. */
+  raw_wind_speed_kt: number;
+  raw_wind_direction_deg: number;
+}
+
+/** What the learned venue correction changed, on average, in the race window. */
+export interface Correction {
+  observations: number;
+  speed_kt: number;
+  direction_deg: number;
 }
 
 export interface ModelHour {
@@ -73,6 +83,7 @@ export interface Brief {
   heads_ups: string[];
   hours: Hour[];
   models: ModelRun[];
+  correction: Correction | null;
   source: { provider: string; models: string[]; fetched_at: string };
   /** Set when the brief was saved and has a short link. */
   id: string | null;
@@ -86,4 +97,23 @@ export interface BriefQuery {
   end: string;
   lat?: string;
   lon?: string;
+}
+
+export interface Me {
+  boat: string | null;
+  venues: Venue[];
+}
+
+export interface Reading {
+  time: string;
+  wind_speed_kt: number;
+  wind_gust_kt: number | null;
+  wind_direction_deg: number;
+}
+
+export interface Observation extends Reading {
+  id: number;
+  venue: string;
+  notes: string | null;
+  shared: boolean;
 }

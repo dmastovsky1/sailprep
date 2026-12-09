@@ -6,10 +6,12 @@ import type { Venue } from "@/lib/types";
 
 interface Props {
   onSelect: (venue: Venue | null) => void;
+  /** Venues this sailor used recently, offered as one-tap choices. */
+  recent?: Venue[];
 }
 
-/** Type a place name, pick from up to five matches. */
-export function VenuePicker({ onSelect }: Props) {
+/** Type a place name and pick from up to five matches, or tap a recent venue. */
+export function VenuePicker({ onSelect, recent = [] }: Props) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Venue[]>([]);
   const [open, setOpen] = useState(false);
@@ -119,6 +121,20 @@ export function VenuePicker({ onSelect }: Props) {
             </li>
           ))}
         </ul>
+      )}
+      {recent.length > 0 && (
+        <div className="mt-2 flex flex-wrap gap-2">
+          {recent.map((v) => (
+            <button
+              key={`${v.latitude},${v.longitude}`}
+              type="button"
+              onClick={() => choose(v)}
+              className="rounded-full border border-slate-300 px-3 py-1 text-xs font-medium hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
+            >
+              {v.name.split(",")[0]}
+            </button>
+          ))}
+        </div>
       )}
     </div>
   );

@@ -32,9 +32,14 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
               </span>
               Sailprep
             </Link>
-            <span className="text-sm text-slate-500 dark:text-slate-400">
-              Race-day weather briefs
-            </span>
+            <nav className="flex gap-4 text-sm font-medium text-slate-600 dark:text-slate-300">
+              <Link href="/" className="hover:text-sea-600">
+                Plan
+              </Link>
+              <Link href="/log" className="hover:text-sea-600">
+                Log a day
+              </Link>
+            </nav>
           </div>
         </header>
         <main className="mx-auto max-w-4xl px-4 py-6 sm:py-10">{children}</main>

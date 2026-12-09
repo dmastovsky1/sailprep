@@ -57,15 +57,15 @@ Heads-ups come from a rules table (trigger, per-class threshold, wording templat
 
 | Table | Holds |
 | --- | --- |
-| `users` | Optional accounts and preferences (units, home venue, default sharing) |
+| `sailors` | Anonymous sailors, known by a hash of a random key kept on their device, and their boat |
+| `sailor_venues` | Each sailor's recently used venues |
 | `boat_classes` | Built-in class profiles: wind range, heavy-air and foiling thresholds |
 | `boats` | A user's own boats |
 | `venues` | Name, position, timezone, inshore or offshore |
 | `race_plans` | Venue, boat, date and race window (anonymous or owned) |
 | `forecast_runs` | One pull from one model (GFS, ECMWF, ICON, HRRR) for one venue |
 | `forecast_points` | Hourly wind, gust, direction, temperature, rain, waves, current |
-| `observations` | What was actually seen, from sailors' logs, buoys and stations |
-| `venue_bias` | Learned speed and direction error by venue, model, wind sector and time of day |
+| `observations` | What was actually seen, from sailors' logs (private or shared) and NOAA stations |
 | `venue_knowledge` | Local conditions notes with source, author and visibility (private or shared) |
 
 ## Forecast pipeline
@@ -77,7 +77,7 @@ Heads-ups come from a rules table (trigger, per-class threshold, wording templat
 
 ## Learning from observations
 
-Each observation is compared with the forecast issued for that hour and place. Errors are grouped by venue, model, wind direction sector (8 x 45 degrees) and time of day, kept as a recency-weighted average shrunk toward zero when samples are few, and applied once a group has at least 5 samples. Sailor logs correct only that sailor's forecasts unless they opt in to sharing.
+Each observation is compared with the latest forecast issued before it for that hour and place. Errors are grouped by venue, model, wind direction sector (8 x 45 degrees) and time of day, kept as a recency-weighted average shrunk toward zero when samples are few, and applied once a group has at least 5 samples. Sailor logs correct only that sailor's forecasts unless they opt in to sharing. Corrections are computed when a brief is built (`sailprep.bias`), which is cheap at prototype scale; a cached `venue_bias` table can replace that when traffic needs it.
 
 ## Sharing and PDF briefs
 

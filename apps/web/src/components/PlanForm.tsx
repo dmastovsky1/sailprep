@@ -1,11 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { briefSearch } from "@/lib/format";
 import type { BoatClass, BoatType, Venue } from "@/lib/types";
 
+import { useMe } from "./useMe";
 import { VenuePicker } from "./VenuePicker";
 
 const TYPE_LABELS: Record<BoatType, string> = {
@@ -31,6 +32,12 @@ export function PlanForm({ boats }: { boats: BoatClass[] }) {
   const [end, setEnd] = useState("16:00");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const { me, remember } = useMe();
+
+  // Preselect the boat this device used last time, unless one is already chosen.
+  useEffect(() => {
+    if (me.boat) setBoat((b) => b || me.boat!);
+  }, [me.boat]);
 
   const groups = (Object.keys(TYPE_LABELS) as BoatType[]).map((t) => ({
     type: t,
@@ -44,6 +51,7 @@ export function PlanForm({ boats }: { boats: BoatClass[] }) {
     if (end <= start) return setError("The race window must end after it starts.");
     setError(null);
     setBusy(true);
+    remember(boat, venue);
     router.push(
       `/brief?${briefSearch({
         venue: venue.name,
@@ -66,7 +74,7 @@ export function PlanForm({ boats }: { boats: BoatClass[] }) {
         <label htmlFor="venue" className="mb-1.5 block text-sm font-medium">
           Venue
         </label>
-        <VenuePicker onSelect={setVenue} />
+        <VenuePicker onSelect={setVenue} recent={me.venues} />
       </div>
 
       <div>

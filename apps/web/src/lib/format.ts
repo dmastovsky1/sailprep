@@ -105,3 +105,15 @@ export function agreement(hours: Hour[]): { label: string; detail: string } {
   if (widest <= 6) return { label: "Some disagreement", detail };
   return { label: "Models disagree", detail };
 }
+
+/** "+2.1 kt and 4° right" / "1 kt lighter" style summary of a venue correction. */
+export function correctionLabel(speedKt: number, directionDeg: number): string {
+  const parts = [];
+  if (Math.abs(speedKt) >= 0.5) {
+    parts.push(`${Math.abs(speedKt).toFixed(1)} kt ${speedKt > 0 ? "more" : "less"} wind`);
+  }
+  if (Math.abs(directionDeg) >= 3) {
+    parts.push(`${Math.abs(Math.round(directionDeg))}° ${directionDeg > 0 ? "right" : "left"}`);
+  }
+  return parts.length ? parts.join(" and ") : "a small adjustment";
+}
