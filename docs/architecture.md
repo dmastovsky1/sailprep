@@ -29,7 +29,7 @@ Clients only talk to the API. The worker does the slow work (fetching forecasts,
 - **One core.** Analysis lives in `packages/core`, used by the API and worker, so it is written and tested once.
 - **API-first.** Web, mobile and scripts share one documented API; the TypeScript client is generated from the OpenAPI spec, so breaking changes fail CI.
 - **Keep everything.** Every forecast and observation is stored, so the app can measure and improve its own accuracy.
-- **Accounts are optional.** Anyone can get and share a brief. Signing in adds saved boats and venues, the sailing log, and personal corrections.
+- **No sign-in.** Anyone can get and share a brief. A random key kept on the device remembers their boat, venues and sailing log, and gives them personal corrections; real accounts can attach to that key later.
 
 ## Heads-up rules
 
