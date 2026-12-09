@@ -15,8 +15,8 @@ class BoatType(StrEnum):
 
 class Discipline(StrEnum):
     INSHORE = "inshore"
-    # OFFSHORE is planned; adding it here should not require changes elsewhere
-    # beyond a new analysis profile and brief sections.
+    # Multi-day passages along a route; see offshore.py.
+    OFFSHORE = "offshore"
 
 
 @dataclass(frozen=True)

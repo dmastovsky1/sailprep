@@ -132,3 +132,21 @@ export function blendLabel(models: ModelRun[]): string | null {
   const list = rated.map((m) => `${m.name} ±${m.error_kt!.toFixed(1)} kt`).join(", ");
   return `Blend weighted toward ${rated[0].name}, the most accurate model here (average error: ${list}).`;
 }
+
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+/** "Fri 1 pm" from a local ISO time, for multi-day passages. */
+export function dayHourLabel(iso: string): string {
+  const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
+  const day = DAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+  return `${day} ${hourLabel(iso)}`;
+}
+
+/** "3 days 4 h" / "18 h" between two local ISO times. */
+export function durationLabel(from: string, to: string): string {
+  const hours = Math.round(
+    (Date.parse(`${to.slice(0, 19)}Z`) - Date.parse(`${from.slice(0, 19)}Z`)) / 3.6e6,
+  );
+  const days = Math.floor(hours / 24);
+  return days ? `${days} day${days > 1 ? "s" : ""} ${hours % 24} h` : `${hours} h`;
+}

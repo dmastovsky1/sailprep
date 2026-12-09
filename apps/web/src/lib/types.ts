@@ -150,3 +150,47 @@ export interface Observation extends Reading {
   notes: string | null;
   shared: boolean;
 }
+
+export interface Waypoint {
+  name: string;
+  latitude: number;
+  longitude: number;
+}
+
+export interface PassageSample {
+  time: string;
+  latitude: number;
+  longitude: number;
+  distance_nm: number;
+  leg: number;
+  wind_speed_kt: number | null;
+  wind_gust_kt: number | null;
+  wind_direction_deg: number | null;
+  direction_label: string | null;
+  wind_min_kt: number | null;
+  wind_max_kt: number | null;
+  wave_height_m: number | null;
+}
+
+export interface Watch {
+  start: string;
+  end: string;
+  wind_min_kt: number;
+  wind_max_kt: number;
+  gust_max_kt: number;
+  direction_label: string;
+  wave_max_m: number | null;
+}
+
+export interface Passage {
+  boat: BoatClass;
+  departure: string;
+  arrival: string;
+  timezone: string;
+  distance_nm: number;
+  legs: { start: string; end: string; distance_nm: number; eta: string }[];
+  samples: PassageSample[];
+  watches: Watch[];
+  heads_ups: string[];
+  provider: string;
+}

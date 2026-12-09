@@ -6,6 +6,8 @@ import {
   briefSearch,
   clockLabel,
   correctionLabel,
+  dayHourLabel,
+  durationLabel,
   hourLabel,
   longDate,
   parseBriefQuery,
@@ -130,5 +132,13 @@ describe("timeLabel / blendLabel", () => {
     expect(blendLabel([m("GFS", 1.2, 0.6), m("ECMWF", 0.4, 1.4)])).toBe(
       "Blend weighted toward ECMWF, the most accurate model here (average error: ECMWF ±0.4 kt, GFS ±1.2 kt).",
     );
+  });
+});
+
+describe("passage labels", () => {
+  it("names the day and hour, and durations in days and hours", () => {
+    expect(dayHourLabel("2026-06-19T13:00:00")).toBe("Fri 1 pm");
+    expect(durationLabel("2026-06-19T13:00:00", "2026-06-23T07:22:00")).toBe("3 days 18 h");
+    expect(durationLabel("2026-06-19T13:00:00", "2026-06-20T07:00:00")).toBe("18 h");
   });
 });

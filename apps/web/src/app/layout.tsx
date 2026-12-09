@@ -36,6 +36,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
               <Link href="/" className="hover:text-sea-600">
                 Plan
               </Link>
+              <Link href="/offshore" className="hover:text-sea-600">
+                Offshore
+              </Link>
               <Link href="/log" className="hover:text-sea-600">
                 Log a day
               </Link>

@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from . import __version__
 from .config import get_settings
-from .routes import boats, briefs, health, me, notes, observations, venues
+from .routes import boats, briefs, health, me, notes, observations, offshore, venues
 
 
 def create_app() -> FastAPI:
@@ -27,6 +27,7 @@ def create_app() -> FastAPI:
     app.include_router(me.router)
     app.include_router(observations.router)
     app.include_router(notes.router)
+    app.include_router(offshore.router)
     return app
 
 

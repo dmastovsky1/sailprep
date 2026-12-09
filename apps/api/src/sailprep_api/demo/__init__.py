@@ -49,7 +49,15 @@ def demo_marine(first: date, days: int) -> dict[str, Any]:
     }
 
 
-def demo_fetch(url: str) -> dict[str, Any]:
+def demo_fetch(url: str) -> Any:
+    """One payload per location: several comma-separated coordinates give a list."""
+    query = urllib.parse.parse_qs(urllib.parse.urlparse(url).query)
+    locations = len(query.get("latitude", [""])[0].split(","))
+    one = _demo_one(url)
+    return [one] * locations if locations > 1 else one
+
+
+def _demo_one(url: str) -> dict[str, Any]:
     if "geocoding" in url:
         data: dict[str, Any] = json.loads((HERE / "geocode.json").read_text())
         return data

@@ -46,4 +46,4 @@ Each phase ships as a series of small pull requests with green CI. A phase is do
 
 ## Phase 5: Mobile and offshore
 - [ ] Expo app with offline briefs and forecast-change alerts
-- [ ] Offshore mode: multi-day forecasts, routes and waypoints, watch planning
+- [x] Offshore mode: multi-day forecasts along a route of waypoints, summarised by watch

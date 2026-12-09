@@ -7,7 +7,7 @@ import { useEffect, useRef } from "react";
 import type { Venue } from "@/lib/types";
 
 // OpenStreetMap raster tiles: free and keyless, fine for a light-traffic prototype.
-const STYLE = {
+export const OSM_STYLE = {
   version: 8 as const,
   sources: {
     osm: {
@@ -30,7 +30,7 @@ export function VenueMap({ venue }: { venue: Venue }) {
     import("maplibre-gl").then(({ Map, Marker, NavigationControl }) => {
       if (cancelled || !el.current) return;
       const center: [number, number] = [venue.longitude, venue.latitude];
-      map = new Map({ container: el.current, style: STYLE, center, zoom: 11 });
+      map = new Map({ container: el.current, style: OSM_STYLE, center, zoom: 11 });
       map.addControl(new NavigationControl({ showCompass: false }), "top-right");
       new Marker({ color: "#1b84b3" }).setLngLat(center).addTo(map);
     });
