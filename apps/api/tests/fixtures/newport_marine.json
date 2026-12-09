@@ -1,0 +1,10 @@
+{"latitude": 41.45, "longitude": -71.35, "timezone": "America/New_York",
+ "hourly_units": {"wave_height": "m", "ocean_current_velocity": "km/h"},
+ "hourly": {
+  "time": ["2026-07-18T11:00", "2026-07-18T12:00", "2026-07-18T13:00", "2026-07-18T14:00", "2026-07-18T15:00", "2026-07-18T16:00"],
+  "wave_height": [0.4, 0.5, 0.7, 0.9, 1.1, 1.2],
+  "wave_period": [4.1, 4.3, 4.6, 5.0, 5.2, 5.4],
+  "wave_direction": [190, 195, 200, 205, 205, 210],
+  "ocean_current_velocity": [1.2, 2.0, 2.9, 3.0, 2.2, 1.1],
+  "ocean_current_direction": [20, 20, 25, 25, 200, 200]
+ }}

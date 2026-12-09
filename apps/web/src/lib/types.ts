@@ -70,6 +70,35 @@ export interface ModelRun {
   key: string;
   name: string;
   hours: ModelHour[];
+  /** Average wind speed error at this venue, once the model has enough observations. */
+  error_kt: number | null;
+  /** Weight in the consensus: 1 is neutral, higher means more accurate here. */
+  weight: number;
+}
+
+export interface SeaHour {
+  time: string;
+  wave_height_m: number | null;
+  wave_period_s: number | null;
+  wave_direction_deg: number | null;
+  current_kt: number | null;
+  current_direction_deg: number | null;
+}
+
+export interface Tide {
+  time: string;
+  height_m: number;
+  high: boolean;
+}
+
+export interface Note {
+  id: number;
+  venue: string;
+  body: string;
+  shared: boolean;
+  author: string | null;
+  mine: boolean;
+  created_at: string;
 }
 
 export interface Brief {
@@ -84,6 +113,10 @@ export interface Brief {
   hours: Hour[];
   models: ModelRun[];
   correction: Correction | null;
+  sea: SeaHour[];
+  tides: Tide[];
+  tide_station: string | null;
+  notes: Note[];
   source: { provider: string; models: string[]; fetched_at: string };
   /** Set when the brief was saved and has a short link. */
   id: string | null;

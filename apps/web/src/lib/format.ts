@@ -1,4 +1,4 @@
-import type { Brief, BriefQuery, Hour } from "./types";
+import type { Brief, BriefQuery, Hour, ModelRun } from "./types";
 
 const BRIEF_KEYS = ["venue", "boat", "date", "start", "end", "lat", "lon"] as const;
 
@@ -116,4 +116,19 @@ export function correctionLabel(speedKt: number, directionDeg: number): string {
     parts.push(`${Math.abs(Math.round(directionDeg))}° ${directionDeg > 0 ? "right" : "left"}`);
   }
   return parts.length ? parts.join(" and ") : "a small adjustment";
+}
+
+/** "1:42 pm" from a local ISO time; minutes only when not on the hour. */
+export function timeLabel(iso: string): string {
+  const h = Number(iso.slice(11, 13));
+  const m = iso.slice(14, 16);
+  return `${h % 12 || 12}${m === "00" ? "" : `:${m}`} ${h < 12 ? "am" : "pm"}`;
+}
+
+/** Which models the blend leans on, once accuracy at this venue is known; null before that. */
+export function blendLabel(models: ModelRun[]): string | null {
+  const rated = models.filter((m) => m.error_kt !== null).sort((a, b) => b.weight - a.weight);
+  if (rated.length < 2) return null;
+  const list = rated.map((m) => `${m.name} ±${m.error_kt!.toFixed(1)} kt`).join(", ");
+  return `Blend weighted toward ${rated[0].name}, the most accurate model here (average error: ${list}).`;
 }

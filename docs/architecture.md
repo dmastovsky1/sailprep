@@ -66,7 +66,7 @@ Heads-ups come from a rules table (trigger, per-class threshold, wording templat
 | `forecast_runs` | One pull from one model (GFS, ECMWF, ICON, HRRR) for one venue |
 | `forecast_points` | Hourly wind, gust, direction, temperature, rain, waves, current |
 | `observations` | What was actually seen, from sailors' logs (private or shared) and NOAA stations |
-| `venue_knowledge` | Local conditions notes with source, author and visibility (private or shared) |
+| `venue_notes` | Sailors' local knowledge notes, private or shared, named or anonymous |
 
 ## Forecast pipeline
 

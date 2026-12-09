@@ -37,10 +37,10 @@ Each phase ships as a series of small pull requests with green CI. A phase is do
 **Gate:** corrections reduce forecast error at a test venue. Met in simulation (`test_corrections_reduce_error_at_a_venue_with_a_sea_breeze`); a real venue needs a season of logs.
 
 ## Phase 4: Richer forecasts and local knowledge
-- [ ] Tides and currents, waves
-- [ ] Accuracy-weighted model blend per venue
-- [ ] Venue knowledge pipeline with cited notes
-- [ ] Sailor notes, private by default with a share switch
+- [x] Tides (NOAA CO-OPS), waves and currents (Open-Meteo Marine)
+- [x] Accuracy-weighted model blend per venue
+- [ ] Venue knowledge pipeline with cited notes (needs a Claude API key; not started)
+- [x] Sailor notes, private by default with a share switch (only shared notes go in PDFs)
 
 **Gate:** briefs show tides, waves and model confidence.
 

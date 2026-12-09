@@ -18,15 +18,26 @@ from sailprep_api.tables import Base
 FIXTURES = Path(__file__).parent / "fixtures"
 
 
+ROUTES = {
+    "geocoding": "newport_geocode.json",
+    "marine-api": "newport_marine.json",
+    "mdapi": "tide_stations.json",
+    "datagetter": "newport_tides.json",
+}
+
+
 class FakeFetch:
     """Serves recorded Open-Meteo responses and records the URLs asked for."""
 
     def __init__(self) -> None:
         self.calls: list[str] = []
 
+    def forecast_calls(self) -> list[str]:
+        return [u for u in self.calls if "api.open-meteo.com/v1/forecast" in u]
+
     def __call__(self, url: str) -> dict[str, Any]:
         self.calls.append(url)
-        name = "newport_geocode.json" if "geocoding" in url else "newport_models.json"
+        name = next((f for key, f in ROUTES.items() if key in url), "newport_models.json")
         data: dict[str, Any] = json.loads((FIXTURES / name).read_text())
         return data
 

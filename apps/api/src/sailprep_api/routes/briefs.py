@@ -7,10 +7,11 @@ from urllib.error import URLError
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sailprep.analysis import angle_diff, compass, summarize
-from sailprep.bias import apply, fit
+from sailprep.bias import apply, fit, model_skill
 from sailprep.blend import consensus, spread
 from sailprep.boats import get_boat
 from sailprep.forecast import MODEL_NAMES, Fetcher, geocode
+from sailprep.marine import sea_heads_ups
 from sailprep.models import Boat, HourlyForecast, RaceDay, Venue
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -30,12 +31,16 @@ from ..schemas import (
     ModelHourOut,
     ModelOut,
     SavedBriefOut,
+    SeaHourOut,
     SourceOut,
+    TideOut,
     VenueOut,
 )
+from ..sea import sea_for
 from ..tables import SavedBrief
 from ..tables import Venue as VenueRow
 from .boats import boat_out
+from .notes import notes_for
 
 router = APIRouter(prefix="/api/v1", tags=["briefs"])
 
@@ -106,9 +111,11 @@ def build_brief(
         except SQLAlchemyError:
             session.rollback()
     table = fit(pairs)
+    skill = model_skill(pairs)
+    weights = {m: s.weight for m, s in skill.items()}
     runs = apply(forecast.runs, table)
-    raw = {h.time: h for h in consensus(forecast.runs)}
-    hours = consensus(runs)
+    raw = {h.time: h for h in consensus(forecast.runs, weights)}
+    hours = consensus(runs, weights)
     race = RaceDay(
         place, boat, datetime.combine(day, start), datetime.combine(day, end), hours=hours
     )
@@ -117,6 +124,15 @@ def build_brief(
     except ValueError as e:
         raise HTTPException(404, "No forecast is available for that date yet") from e
     spreads = {s.time: s for s in spread(runs)}
+    sea = sea_for(session, forecast.venue_id, place, day, fetch)
+    sea_window = [s for s in sea.states if race.start <= s.time <= race.end]
+    heads_ups = c.notes + sea_heads_ups(boat.type, sea_window, sea.tides, race.start, race.end)
+    notes = []
+    if forecast.venue_id is not None:
+        try:
+            notes = notes_for(session, forecast.venue_id, sailor_id)
+        except SQLAlchemyError:
+            session.rollback()
     observed = len({(p.time, p.observed_speed_kt, p.observed_direction_deg) for p in pairs})
     correction = describe_correction(hours, raw, race, observed) if table else None
 
@@ -140,7 +156,7 @@ def build_brief(
             temp_max_c=c.temp_max_c,
             precipitation_mm=c.precipitation_mm,
         ),
-        heads_ups=c.notes,
+        heads_ups=heads_ups,
         hours=[
             HourOut(
                 time=h.time,
@@ -172,10 +188,16 @@ def build_brief(
                     )
                     for h in model_hours
                 ],
+                error_kt=skill[key].error_kt if key in skill else None,
+                weight=weights.get(key, 1.0),
             )
             for key, model_hours in runs.items()
         ],
         correction=correction,
+        sea=[SeaHourOut(**s.__dict__) for s in sea.states],
+        tides=[TideOut(**t.__dict__) for t in sea.tides],
+        tide_station=sea.tide_station,
+        notes=notes,
         source=SourceOut(
             provider="Demo data (recorded)" if get_settings().demo_forecast else "Open-Meteo",
             models=[MODEL_NAMES[k] for k in forecast.runs],

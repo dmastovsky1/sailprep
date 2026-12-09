@@ -1,6 +1,14 @@
 import { Document, Line, Page, Path, Rect, StyleSheet, Svg, Text, View } from "@react-pdf/renderer";
 
-import { agreement, clockLabel, correctionLabel, hourLabel, longDate, round } from "@/lib/format";
+import {
+  agreement,
+  clockLabel,
+  correctionLabel,
+  hourLabel,
+  longDate,
+  round,
+  timeLabel,
+} from "@/lib/format";
 import type { Brief, Hour } from "@/lib/types";
 
 // Built-in Helvetica keeps the file small and needs no font downloads.
@@ -131,6 +139,13 @@ export function BriefDocument({ brief }: { brief: Brief }) {
   const issued = new Date(brief.source.fetched_at).toISOString().slice(0, 16).replace("T", " ");
   const footer = `Sailprep is a planning aid, not a coach. Check official marine forecasts and follow race committee instructions. Forecast: ${brief.source.provider}, blend of ${brief.source.models.join(", ")}.`;
   const windowHours = brief.hours.filter((h) => h.in_race_window);
+  const sea = new Map(brief.sea.map((x) => [x.time, x.wave_height_m]));
+  const waves = (time: string) => {
+    const m = sea.get(time);
+    return m == null ? "–" : `${m.toFixed(1)} m`;
+  };
+  // Only shared notes go in the PDF: it is made to be passed around a group chat.
+  const shared = brief.notes.filter((n) => n.shared);
 
   return (
     <Document title={`Race brief: ${brief.venue.name}, ${longDate(brief.date)}`} author="Sailprep">
@@ -192,10 +207,23 @@ export function BriefDocument({ brief }: { brief: Brief }) {
           {`${agreement(brief.hours).label} in your window (${agreement(brief.hours).detail}).`}
         </Text>
 
+        {brief.tides.length > 0 && (
+          <Text style={{ marginTop: 6 }}>
+            {`Tides (NOAA ${brief.tide_station}): ${brief.tides
+              .map(
+                (t) => `${t.high ? "high" : "low"} ${timeLabel(t.time)} ${t.height_m.toFixed(1)} m`,
+              )
+              .join(", ")}`}
+          </Text>
+        )}
+
         <Text style={s.h2} minPresenceAhead={60}>
           Hour by hour
         </Text>
-        <TableRow header cells={["Time", "Wind", "Models", "Gusts", "Direction", "Air", "Rain"]} />
+        <TableRow
+          header
+          cells={["Time", "Wind", "Models", "Gusts", "Direction", "Waves", "Rain"]}
+        />
         {windowHours.map((h) => (
           <TableRow
             key={h.time}
@@ -205,11 +233,24 @@ export function BriefDocument({ brief }: { brief: Brief }) {
               `${round(h.wind_min_kt)}–${round(h.wind_max_kt)} kt`,
               `${round(h.wind_gust_kt)} kt`,
               `${h.direction_label} ${round(h.wind_direction_deg)}°`,
-              `${round(h.temperature_c)}°C`,
+              waves(h.time),
               h.precipitation_mm ? `${h.precipitation_mm.toFixed(1)} mm` : "–",
             ]}
           />
         ))}
+
+        {shared.length > 0 && (
+          <>
+            <Text style={s.h2} minPresenceAhead={40}>
+              Local knowledge
+            </Text>
+            {shared.map((n) => (
+              <Text key={n.id} style={{ marginBottom: 4 }}>
+                {`${n.body} (${n.author ?? "anonymous"})`}
+              </Text>
+            ))}
+          </>
+        )}
         <Text style={s.footer} fixed>
           {footer}
         </Text>

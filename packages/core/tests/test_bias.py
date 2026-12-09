@@ -1,6 +1,8 @@
 import random
 from datetime import datetime, timedelta
 
+import pytest
+
 from sailprep.bias import MIN_SAMPLES, Pair, apply, fit, mean_abs_error, sector, time_bucket
 from sailprep.models import HourlyForecast
 
@@ -74,3 +76,17 @@ def test_corrections_reduce_error_at_a_venue_with_a_sea_breeze():
     test = [p for d in range(30, 40) for p in day(d)]
     table = fit(train)
     assert mean_abs_error(test, table) < 0.75 * mean_abs_error(test)
+
+
+def test_the_more_accurate_model_earns_more_weight():
+    from sailprep.bias import model_skill
+
+    good = [Pair(**{**pair(0.5).__dict__, "model": "ecmwf"})] * 12
+    bad = [Pair(**{**pair(4).__dict__, "model": "gfs"})] * 12
+    few = [Pair(**{**pair(0).__dict__, "model": "icon"})] * 3
+    skill = model_skill(good + bad + few)
+    assert set(skill) == {"ecmwf", "gfs"}
+    assert skill["ecmwf"].weight > 1 > skill["gfs"].weight
+    assert skill["ecmwf"].weight + skill["gfs"].weight == pytest.approx(2, abs=0.02)
+    assert skill["gfs"].error_kt == 4
+    assert model_skill(good) == {}
