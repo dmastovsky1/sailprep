@@ -113,3 +113,41 @@ def mean_abs_error(pairs: Iterable[Pair], table: Mapping[Key, Correction] | None
         predicted = p.forecast_speed_kt + (c.speed_kt if c else 0.0)
         errors.append(abs(p.observed_speed_kt - predicted))
     return sum(errors) / len(errors) if errors else math.nan
+
+
+# A model needs this many observations at a venue before its accuracy changes the blend.
+MIN_PAIRS_FOR_WEIGHT = 10
+
+
+@dataclass(frozen=True)
+class ModelSkill:
+    error_kt: float
+    weight: float
+    samples: int
+
+
+def model_skill(pairs: Iterable[Pair]) -> dict[str, ModelSkill]:
+    """How accurate each model has been at a venue, and the weight it earns in the blend.
+
+    Weights are inverse squared (error + 1 kt), scaled so they average 1 across the rated
+    models. Returns nothing unless at least two models have enough observations to compare.
+    """
+    by_model: dict[str, list[Pair]] = defaultdict(list)
+    for p in pairs:
+        by_model[p.model].append(p)
+    errors = {}
+    for model, ps in by_model.items():
+        if len(ps) < MIN_PAIRS_FOR_WEIGHT:
+            continue
+        w = [0.5 ** (max(p.age_days, 0) / HALF_LIFE_DAYS) for p in ps]
+        err = sum(
+            wi * abs(p.observed_speed_kt - p.forecast_speed_kt) for wi, p in zip(w, ps, strict=True)
+        )
+        errors[model] = (err / sum(w), len(ps))
+    if len(errors) < 2:
+        return {}
+    raw = {m: 1 / (e + 1) ** 2 for m, (e, _) in errors.items()}
+    scale = len(raw) / sum(raw.values())
+    return {
+        m: ModelSkill(round(errors[m][0], 1), round(raw[m] * scale, 2), errors[m][1]) for m in raw
+    }

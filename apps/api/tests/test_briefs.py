@@ -30,7 +30,8 @@ def test_brief_geocodes_the_venue_and_summarises_the_window(
     assert sum(h["in_race_window"] for h in body["hours"]) == 6
     assert body["source"]["provider"] == "Open-Meteo"
     assert body["source"]["models"] == ["GFS", "ECMWF", "ICON", "HRRR"]
-    assert len(fake_fetch.calls) == 2
+    assert len(fake_fetch.forecast_calls()) == 1
+    assert any("geocoding" in u for u in fake_fetch.calls)
 
 
 def test_brief_shows_each_model_and_their_spread(client: TestClient) -> None:
@@ -46,7 +47,7 @@ def test_coordinates_skip_the_venue_lookup(client: TestClient, fake_fetch: FakeF
     resp = client.get(BRIEF.replace("venue=Newport", "venue=Narragansett+Bay&lat=41.49&lon=-71.33"))
     assert resp.status_code == 200
     assert resp.json()["venue"]["name"] == "Narragansett Bay"
-    assert len(fake_fetch.calls) == 1
+    assert not any("geocoding" in u for u in fake_fetch.calls)
 
 
 def test_unknown_boat_is_404(client: TestClient) -> None:

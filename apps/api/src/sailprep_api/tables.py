@@ -33,6 +33,8 @@ class Venue(Base):
     timezone: Mapped[str] = mapped_column(String(64))
     # Nearest NOAA buoy or coastal station; "" once looked up and none is close enough.
     ndbc_station: Mapped[str | None] = mapped_column(String(16))
+    # Nearest NOAA tide prediction station, "" when none is close (outside the US, lakes).
+    tide_station: Mapped[str | None] = mapped_column(String(16))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -131,4 +133,19 @@ class Observation(Base):
     wind_direction_deg: Mapped[float]
     notes: Mapped[str | None] = mapped_column(String(1000))
     shared: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class VenueNote(Base):
+    """Local knowledge about a venue, written by a sailor. Private unless shared."""
+
+    __tablename__ = "venue_notes"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    venue_id: Mapped[int] = mapped_column(ForeignKey("venues.id"), index=True)
+    sailor_id: Mapped[int] = mapped_column(ForeignKey("sailors.id", ondelete="CASCADE"))
+    body: Mapped[str] = mapped_column(String(2000))
+    shared: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Shown with shared notes; None means anonymous.
+    author_name: Mapped[str | None] = mapped_column(String(60))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
