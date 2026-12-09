@@ -8,7 +8,7 @@ After sailing, you can log what you actually saw. Sailprep compares those logs (
 
 Sailprep is a forecaster, not a coach: it describes the weather and never gives tactical advice.
 
-Built first for inshore racing in dinghies, foilers and keelboats, with offshore and native mobile on the roadmap.
+Built first for inshore racing in dinghies, foilers and keelboats, plus offshore passages and a phone app.
 
 <p>
   <img src="docs/screenshots/brief-desktop.png" alt="Race brief for a J/70 at Newport: conditions, heads-ups, wind chart and hour by hour" width="68%">
@@ -21,9 +21,9 @@ Built first for inshore racing in dinghies, foilers and keelboats, with offshore
 
 ```
 packages/core/   Python package: forecast fetching, analysis, heads-ups, brief rendering (working today)
-apps/api/        FastAPI backend (Phase 1, in progress) and scheduled worker
-apps/web/        Next.js web app (Phase 2, in progress)
-apps/mobile/     React Native app (Phase 5)
+apps/api/        FastAPI backend and scheduled worker
+apps/web/        Next.js web app
+apps/mobile/     Expo (React Native) app with offline briefs
 docs/            Architecture and design notes
 ```
 
@@ -49,6 +49,8 @@ docker compose up --build
 Then open http://localhost:3000 for the web app, or http://localhost:8000/docs for the API. This starts PostgreSQL, runs the database migrations, and starts the API, the forecast worker and the web app.
 
 No internet, or just want to look around? `SAILPREP_DEMO_FORECAST=true docker compose up --build` serves a recorded Newport forecast for any place and date, labelled "Demo data" on every brief. See [apps/web](apps/web/README.md) and [apps/api](apps/api/README.md).
+
+Phone app: see [apps/mobile](apps/mobile/README.md).
 
 ## Architecture
 

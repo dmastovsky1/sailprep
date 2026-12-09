@@ -45,5 +45,5 @@ Each phase ships as a series of small pull requests with green CI. A phase is do
 **Gate:** briefs show tides, waves and model confidence.
 
 ## Phase 5: Mobile and offshore
-- [ ] Expo app with offline briefs and forecast-change alerts
+- [x] Expo app with offline briefs and forecast-change alerts (store builds and push from the server come later)
 - [x] Offshore mode: multi-day forecasts along a route of waypoints, summarised by watch
