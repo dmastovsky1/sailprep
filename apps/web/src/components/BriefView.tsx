@@ -1,9 +1,10 @@
-import { clockLabel, hourLabel, longDate, planOf, round } from "@/lib/format";
+import { agreement, clockLabel, hourLabel, longDate, planOf, round } from "@/lib/format";
 import type { Brief } from "@/lib/types";
 
 import { pdfFilename } from "@/lib/pdf/filename";
 
 import { ShareBar } from "./ShareBar";
+import { VenueMap } from "./VenueMap";
 import { WindArrow } from "./WindArrow";
 import { WindChart } from "./WindChart";
 
@@ -31,6 +32,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 export function BriefView({ brief }: { brief: Brief }) {
   const c = brief.conditions;
   const windowHours = brief.hours.filter((h) => h.in_race_window);
+  const confidence = agreement(brief.hours);
   const issued = new Date(brief.source.fetched_at).toLocaleString("en-GB", {
     dateStyle: "medium",
     timeStyle: "short",
@@ -108,8 +110,16 @@ export function BriefView({ brief }: { brief: Brief }) {
 
       <Section title="Wind through the day">
         <div className="rounded-xl border border-slate-200 bg-white p-4 text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
-          <WindChart hours={brief.hours} heavyAirKt={brief.boat.heavy_air_kt} />
+          <WindChart
+            hours={brief.hours}
+            models={brief.models}
+            heavyAirKt={brief.boat.heavy_air_kt}
+          />
         </div>
+        <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
+          <span className="font-medium text-slate-900 dark:text-slate-100">{confidence.label}</span>{" "}
+          in your window ({confidence.detail}). Consensus of {brief.source.models.join(", ")}.
+        </p>
       </Section>
 
       <Section title="Hour by hour">
@@ -119,6 +129,7 @@ export function BriefView({ brief }: { brief: Brief }) {
               <tr>
                 <th className="px-3 py-2 font-medium">Time</th>
                 <th className="px-3 py-2 font-medium">Wind</th>
+                <th className="px-3 py-2 font-medium">Models</th>
                 <th className="px-3 py-2 font-medium">Gusts</th>
                 <th className="px-3 py-2 font-medium">Direction</th>
                 <th className="px-3 py-2 font-medium">Air</th>
@@ -130,6 +141,9 @@ export function BriefView({ brief }: { brief: Brief }) {
                 <tr key={h.time}>
                   <td className="px-3 py-2 font-medium">{hourLabel(h.time)}</td>
                   <td className="px-3 py-2">{round(h.wind_speed_kt)} kt</td>
+                  <td className="px-3 py-2 text-slate-500 dark:text-slate-400">
+                    {round(h.wind_min_kt)}–{round(h.wind_max_kt)} kt
+                  </td>
                   <td className="px-3 py-2">{round(h.wind_gust_kt)} kt</td>
                   <td className="px-3 py-2">
                     <span className="flex items-center gap-1.5">
@@ -146,6 +160,13 @@ export function BriefView({ brief }: { brief: Brief }) {
             </tbody>
           </table>
         </div>
+      </Section>
+
+      <Section title="Venue">
+        <VenueMap venue={brief.venue} />
+        <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+          Forecast point {brief.venue.latitude.toFixed(3)}, {brief.venue.longitude.toFixed(3)}
+        </p>
       </Section>
 
       <p className="mt-6 text-xs text-slate-500 dark:text-slate-400">

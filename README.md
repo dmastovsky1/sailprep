@@ -46,7 +46,9 @@ Sample output: [`packages/core/examples/newport-j70.md`](packages/core/examples/
 docker compose up --build
 ```
 
-Then open http://localhost:3000 for the web app, or http://localhost:8000/docs for the API. See [apps/web](apps/web/README.md) and [apps/api](apps/api/README.md).
+Then open http://localhost:3000 for the web app, or http://localhost:8000/docs for the API. This starts PostgreSQL, runs the database migrations, and starts the API, the forecast worker and the web app.
+
+No internet, or just want to look around? `SAILPREP_DEMO_FORECAST=true docker compose up --build` serves a recorded Newport forecast for any place and date, labelled "Demo data" on every brief. See [apps/web](apps/web/README.md) and [apps/api](apps/api/README.md).
 
 ## Architecture
 

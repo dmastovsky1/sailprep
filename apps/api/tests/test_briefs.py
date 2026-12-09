@@ -1,8 +1,10 @@
 from typing import Any
 from urllib.error import URLError
 
+import pytest
 from fastapi.testclient import TestClient
 
+from sailprep_api.config import get_settings
 from sailprep_api.deps import get_fetcher
 
 from .conftest import FakeFetch
@@ -77,3 +79,15 @@ def test_provider_outage_is_502(client: TestClient) -> None:
 def test_brief_is_in_the_openapi_spec(client: TestClient) -> None:
     paths = client.get("/openapi.json").json()["paths"]
     assert {"/api/v1/brief", "/api/v1/boat-classes", "/api/v1/venues/search"} <= set(paths)
+
+
+def test_demo_mode_serves_a_recorded_forecast_for_any_day(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("SAILPREP_DEMO_FORECAST", "true")
+    get_settings.cache_clear()
+    client.app.dependency_overrides.clear()  # type: ignore[attr-defined]
+    body = client.get(BRIEF.replace("2026-07-18", "2027-01-02")).json()
+    assert body["source"]["provider"] == "Demo data (recorded)"
+    assert body["hours"][12]["time"] == "2027-01-02T12:00:00"
+    assert body["conditions"]["wind_max_kt"] == 15

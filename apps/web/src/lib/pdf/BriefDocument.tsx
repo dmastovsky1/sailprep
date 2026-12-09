@@ -1,6 +1,6 @@
 import { Document, Line, Page, Path, Rect, StyleSheet, Svg, Text, View } from "@react-pdf/renderer";
 
-import { clockLabel, hourLabel, longDate, round } from "@/lib/format";
+import { agreement, clockLabel, hourLabel, longDate, round } from "@/lib/format";
 import type { Brief, Hour } from "@/lib/types";
 
 // Built-in Helvetica keeps the file small and needs no font downloads.
@@ -33,7 +33,7 @@ const s = StyleSheet.create({
   footer: { position: "absolute", bottom: 24, left: 36, right: 36, fontSize: 7, color: MUTED },
 });
 
-const COLS = [0.9, 1, 1, 1.3, 0.8, 0.8];
+const COLS = [0.9, 0.9, 1, 0.9, 1.3, 0.8, 0.8];
 
 function TableRow({ cells, header = false }: { cells: string[]; header?: boolean }) {
   return (
@@ -182,17 +182,21 @@ export function BriefDocument({ brief }: { brief: Brief }) {
 
         <Text style={s.h2}>Wind through the day</Text>
         <Chart hours={brief.hours} heavyAirKt={brief.boat.heavy_air_kt} />
+        <Text style={{ color: MUTED, marginTop: 4 }}>
+          {`${agreement(brief.hours).label} in your window (${agreement(brief.hours).detail}).`}
+        </Text>
 
         <Text style={s.h2} minPresenceAhead={60}>
           Hour by hour
         </Text>
-        <TableRow header cells={["Time", "Wind", "Gusts", "Direction", "Air", "Rain"]} />
+        <TableRow header cells={["Time", "Wind", "Models", "Gusts", "Direction", "Air", "Rain"]} />
         {windowHours.map((h) => (
           <TableRow
             key={h.time}
             cells={[
               hourLabel(h.time),
               `${round(h.wind_speed_kt)} kt`,
+              `${round(h.wind_min_kt)}–${round(h.wind_max_kt)} kt`,
               `${round(h.wind_gust_kt)} kt`,
               `${h.direction_label} ${round(h.wind_direction_deg)}°`,
               `${round(h.temperature_c)}°C`,

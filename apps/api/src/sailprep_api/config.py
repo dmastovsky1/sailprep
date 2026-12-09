@@ -12,6 +12,8 @@ class Settings(BaseSettings):
     environment: str = "development"
     # Browser origins allowed to call the API (the web app).
     cors_origins: list[str] = ["http://localhost:3000"]
+    # Serve a recorded forecast instead of calling Open-Meteo (offline demos only).
+    demo_forecast: bool = False
 
 
 @lru_cache

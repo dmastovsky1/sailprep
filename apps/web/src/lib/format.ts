@@ -1,4 +1,4 @@
-import type { Brief, BriefQuery } from "./types";
+import type { Brief, BriefQuery, Hour } from "./types";
 
 const BRIEF_KEYS = ["venue", "boat", "date", "start", "end", "lat", "lon"] as const;
 
@@ -89,3 +89,19 @@ export function longDate(d: string): string {
 }
 
 export const round = (n: number) => Math.round(n);
+
+/**
+ * How closely the weather models agree on wind speed during the race window.
+ * Spreads up to 3 kt are normal; beyond 6 kt the forecast is genuinely uncertain.
+ */
+export function agreement(hours: Hour[]): { label: string; detail: string } {
+  const window = hours.filter((h) => h.in_race_window);
+  if (!window.length || Math.max(...window.map((h) => h.models)) < 2) {
+    return { label: "One model", detail: "no second model to compare" };
+  }
+  const widest = Math.max(...window.map((h) => h.wind_max_kt - h.wind_min_kt));
+  const detail = `models within ${Math.round(widest)} kt`;
+  if (widest <= 3) return { label: "Models agree", detail };
+  if (widest <= 6) return { label: "Some disagreement", detail };
+  return { label: "Models disagree", detail };
+}

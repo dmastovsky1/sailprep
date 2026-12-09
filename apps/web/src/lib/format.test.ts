@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { briefSearch, clockLabel, hourLabel, longDate, parseBriefQuery, planOf } from "./format";
-import type { Brief } from "./types";
+import {
+  briefSearch,
+  clockLabel,
+  hourLabel,
+  longDate,
+  parseBriefQuery,
+  planOf,
+  agreement,
+} from "./format";
+import type { Brief, Hour } from "./types";
 
 describe("briefSearch / parseBriefQuery", () => {
   it("round-trips a brief query, dropping empty coordinates", () => {
@@ -75,5 +83,24 @@ describe("planOf", () => {
       lat: "41.49",
       lon: "-71.33",
     });
+  });
+});
+
+describe("agreement", () => {
+  const hour = (min: number, max: number, models = 3, in_race_window = true) =>
+    ({ in_race_window, models, wind_min_kt: min, wind_max_kt: max }) as Hour;
+
+  it("grades the widest spread inside the race window", () => {
+    expect(agreement([hour(10, 12), hour(10, 13)]).label).toBe("Models agree");
+    expect(agreement([hour(10, 12), hour(10, 15)])).toEqual({
+      label: "Some disagreement",
+      detail: "models within 5 kt",
+    });
+    expect(agreement([hour(8, 16)]).label).toBe("Models disagree");
+  });
+
+  it("ignores hours outside the window and single-model data", () => {
+    expect(agreement([hour(10, 11), hour(0, 30, 3, false)]).label).toBe("Models agree");
+    expect(agreement([hour(10, 10, 1)]).label).toBe("One model");
   });
 });
