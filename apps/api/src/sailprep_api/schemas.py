@@ -2,7 +2,7 @@
 
 from datetime import date, datetime, time
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class VenueOut(BaseModel):
@@ -46,10 +46,28 @@ class HourOut(BaseModel):
     direction_label: str
     temperature_c: float
     precipitation_mm: float
+    # Range across the weather models for this hour: a wide range means low confidence.
+    models: int
+    wind_min_kt: float
+    wind_max_kt: float
+
+
+class ModelHourOut(BaseModel):
+    time: datetime
+    wind_speed_kt: float
+    wind_gust_kt: float
+    wind_direction_deg: float
+
+
+class ModelOut(BaseModel):
+    key: str
+    name: str
+    hours: list[ModelHourOut]
 
 
 class SourceOut(BaseModel):
     provider: str
+    models: list[str]
     fetched_at: datetime
 
 
@@ -63,4 +81,21 @@ class BriefOut(BaseModel):
     conditions: ConditionsOut
     heads_ups: list[str]
     hours: list[HourOut]
+    models: list[ModelOut]
     source: SourceOut
+    # Set when the brief was saved and has a short link.
+    id: str | None = None
+
+
+class BriefRequest(BaseModel):
+    venue: str = Field(min_length=2, max_length=100)
+    boat: str
+    date: date
+    start: time = time(11)
+    end: time = time(16)
+    lat: float | None = Field(default=None, ge=-90, le=90)
+    lon: float | None = Field(default=None, ge=-180, le=180)
+
+
+class SavedBriefOut(BaseModel):
+    id: str

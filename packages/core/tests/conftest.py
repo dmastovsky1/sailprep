@@ -23,3 +23,17 @@ def fake_fetch():
 
     fetch.calls = calls
     return fetch
+
+
+@pytest.fixture
+def models_fetch():
+    """Serves the multi-model fixture: GFS as recorded, ECMWF 1 kt up and 5 degrees right,
+    ICON 1 kt down and 5 degrees left, HRRR matching GFS for the first 12 hours only."""
+    calls: list[str] = []
+
+    def fetch(url: str) -> dict:
+        calls.append(url)
+        return load("newport_models.json")
+
+    fetch.calls = calls
+    return fetch

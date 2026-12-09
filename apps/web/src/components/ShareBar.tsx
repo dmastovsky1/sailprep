@@ -2,16 +2,30 @@
 
 import { useState } from "react";
 
+import { briefSearch } from "@/lib/format";
+import type { BriefQuery } from "@/lib/types";
+
 type State = "idle" | "working" | "copied" | "error";
 
 /**
  * Share the brief as a PDF (straight into WhatsApp or any app via the phone's share sheet),
- * download it, or copy the link. The link rebuilds the same brief for whoever opens it.
+ * download it, or copy a short link that rebuilds the brief from the latest forecast.
  */
-export function ShareBar({ title, filename }: { title: string; filename: string }) {
+export function ShareBar({
+  title,
+  filename,
+  plan,
+  savedId,
+}: {
+  title: string;
+  filename: string;
+  plan: BriefQuery;
+  savedId: string | null;
+}) {
   const [state, setState] = useState<State>("idle");
+  const [shortId, setShortId] = useState(savedId);
 
-  const pdfUrl = () => `/brief/pdf${window.location.search}`;
+  const pdfUrl = () => `/brief/pdf?${briefSearch(plan)}`;
 
   async function fetchPdf(): Promise<File> {
     const res = await fetch(pdfUrl());
@@ -52,8 +66,24 @@ export function ShareBar({ title, filename }: { title: string; filename: string 
     }
   }
 
+  /** Save the plan for a short /b/{id} link; fall back to the long link if saving fails. */
+  async function shortLink(): Promise<string> {
+    let id = shortId;
+    if (!id) {
+      const res = await fetch("/api/v1/briefs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(plan),
+      }).catch(() => null);
+      if (!res?.ok) return `${window.location.origin}/brief?${briefSearch(plan)}`;
+      id = ((await res.json()) as { id: string }).id;
+      setShortId(id);
+    }
+    return `${window.location.origin}/b/${id}`;
+  }
+
   async function copyLink() {
-    await navigator.clipboard.writeText(window.location.href);
+    await navigator.clipboard.writeText(await shortLink());
     setState("copied");
     setTimeout(() => setState("idle"), 2000);
   }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { briefSearch, clockLabel, hourLabel, longDate, parseBriefQuery } from "./format";
+import { briefSearch, clockLabel, hourLabel, longDate, parseBriefQuery, planOf } from "./format";
+import type { Brief } from "./types";
 
 describe("briefSearch / parseBriefQuery", () => {
   it("round-trips a brief query, dropping empty coordinates", () => {
@@ -53,5 +54,26 @@ describe("pdfFilename", async () => {
     expect(pdfFilename({ venue: { name: "???" }, date: "2026-07-18" } as never)).toBe(
       "sailprep-brief-2026-07-18.pdf",
     );
+  });
+});
+
+describe("planOf", () => {
+  it("pins a brief's plan to its coordinates and trims seconds", () => {
+    const brief = {
+      venue: { name: "Newport", latitude: 41.49, longitude: -71.33, timezone: "America/New_York" },
+      boat: { key: "j70" },
+      date: "2026-07-18",
+      start: "11:00:00",
+      end: "16:00:00",
+    } as Brief;
+    expect(planOf(brief)).toEqual({
+      venue: "Newport",
+      boat: "j70",
+      date: "2026-07-18",
+      start: "11:00",
+      end: "16:00",
+      lat: "41.49",
+      lon: "-71.33",
+    });
   });
 });

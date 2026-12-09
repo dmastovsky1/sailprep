@@ -1,4 +1,4 @@
-import type { BriefQuery } from "./types";
+import type { Brief, BriefQuery } from "./types";
 
 const BRIEF_KEYS = ["venue", "boat", "date", "start", "end", "lat", "lon"] as const;
 
@@ -10,6 +10,19 @@ export function briefSearch(q: BriefQuery): string {
     if (value) params.set(key, value);
   }
   return params.toString();
+}
+
+/** The plan behind a brief, pinned to its coordinates so it never needs looking up again. */
+export function planOf(brief: Brief): BriefQuery {
+  return {
+    venue: brief.venue.name,
+    boat: brief.boat.key,
+    date: brief.date,
+    start: brief.start.slice(0, 5),
+    end: brief.end.slice(0, 5),
+    lat: String(brief.venue.latitude),
+    lon: String(brief.venue.longitude),
+  };
 }
 
 /** Read a brief query from page search params; null if anything required is missing. */

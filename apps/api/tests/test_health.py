@@ -1,5 +1,6 @@
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import Engine
 
 from sailprep_api import __version__
 
@@ -17,7 +18,8 @@ def test_ready_when_database_is_reachable(client: TestClient) -> None:
 
 
 @pytest.fixture
-def unreachable_db(monkeypatch: pytest.MonkeyPatch) -> None:
+def unreachable_db(test_engine: Engine, monkeypatch: pytest.MonkeyPatch) -> None:
+    # Migrate the real test database first, then point the app somewhere unreachable.
     # Port 1 refuses connections immediately, so this fails fast.
     monkeypatch.setenv(
         "SAILPREP_DATABASE_URL", "postgresql+psycopg://sailprep:x@127.0.0.1:1/sailprep"

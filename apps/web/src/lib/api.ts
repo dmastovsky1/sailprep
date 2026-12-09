@@ -31,3 +31,8 @@ export function getBoatClasses(): Promise<BoatClass[]> {
 export function getBrief(q: BriefQuery): Promise<Brief> {
   return get(`/api/v1/brief?${briefSearch(q)}`, 600);
 }
+
+/** A saved brief behind a short link, rebuilt from the latest forecast. */
+export function getSavedBrief(id: string): Promise<Brief> {
+  return get(`/api/v1/briefs/${encodeURIComponent(id)}`, 600);
+}

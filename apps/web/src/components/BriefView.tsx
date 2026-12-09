@@ -1,4 +1,4 @@
-import { clockLabel, hourLabel, longDate, round } from "@/lib/format";
+import { clockLabel, hourLabel, longDate, planOf, round } from "@/lib/format";
 import type { Brief } from "@/lib/types";
 
 import { pdfFilename } from "@/lib/pdf/filename";
@@ -51,6 +51,8 @@ export function BriefView({ brief }: { brief: Brief }) {
         <ShareBar
           title={`Race brief: ${brief.venue.name}, ${longDate(brief.date)}`}
           filename={pdfFilename(brief)}
+          plan={planOf(brief)}
+          savedId={brief.id}
         />
       </header>
 

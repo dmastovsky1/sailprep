@@ -129,7 +129,7 @@ function Chart({ hours, heavyAirKt }: { hours: Hour[]; heavyAirKt: number }) {
 export function BriefDocument({ brief }: { brief: Brief }) {
   const c = brief.conditions;
   const issued = new Date(brief.source.fetched_at).toISOString().slice(0, 16).replace("T", " ");
-  const footer = `Sailprep is a planning aid, not a coach. Check official marine forecasts and follow race committee instructions. Forecast: ${brief.source.provider}.`;
+  const footer = `Sailprep is a planning aid, not a coach. Check official marine forecasts and follow race committee instructions. Forecast: ${brief.source.provider}, blend of ${brief.source.models.join(", ")}.`;
   const windowHours = brief.hours.filter((h) => h.in_race_window);
 
   return (
